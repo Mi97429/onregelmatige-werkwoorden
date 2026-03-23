@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oefenreeks: Onregelmatige Werkwoorden</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #f39c12;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --bg: #f4f7f6;
+            --text: #2c3e50;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        /* Progressiebalk */
+        .progress-container {
+            width: 100%;
+            background: #eee;
+            height: 12px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        h1 { text-align: center; color: var(--primary); }
+        .level-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .instap { background: #d5f5e3; color: #1d8348; }
+        .gevorderd { background: #fef9e7; color: #9a7d0a; }
+        .uitdagend { background: #fadbd8; color: #943126; }
+
+        .question-box { margin: 20px 0; }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1em;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input[type="text"]:focus { border-color: var(--primary); }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        .btn-check { background: var(--primary); color: white; }
+        .btn-hint { background: var(--secondary); color: white; }
+
+        #feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            font-weight: bold;
+        }
+
+        #score-display { text-align: center; font-weight: bold; margin-bottom: 10px; }
+
+        .hidden { display: none; }
+
+        /* Eindscherm */
+        #result-screen { text-align: center; }
+        .final-score { font-size: 3em; color: var(--primary); margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="game-screen">
+        <div id="score-display">Punten: <span id="current-score">0</span></div>
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <div id="level-indicator" class="level-badge"></div>
+        <div class="question-box">
+            <p id="question-text"></p>
+            <input type="text" id="answer-input" placeholder="Typ je antwoord hier..." autocomplete="off">
+            <div class="btn-group">
+                <button class="btn-hint" onclick="showHint()">Hint (-1 punt)</button>
+                <button class="btn-check" onclick="checkAnswer()">Controleer</button>
+            </div>
+        </div>
+        <div id="feedback"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h1>Oefening Voltooid!</h1>
+        <p>Jouw eindscore is:</p>
+        <div class="final-score" id="final-points">0</div>
+        <p id="level-result"></p>
+        <button class="btn-check" onclick="location.reload()">Opnieuw proberen</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // Instap (4)
+        { level: 'instap', verb: 'kijken', sentence: 'Ik ____ gisteren naar een film.', answer: 'keek', hint: 'Klinkerwissel: ij -> ee' },
+        { level: 'instap', verb: 'lopen', sentence: 'Wij ____ naar de winkel.', answer: 'liepen', hint: 'Klinkerwissel: o -> ie' },
+        { level: 'instap', verb: 'schrijven', sentence: 'Zij ____ een brief aan oma.', answer: 'schreef', hint: 'Klinkerwissel: ij -> ee' },
+        { level: 'instap', verb: 'eten', sentence: 'De jongen ____ een appel.', answer: 'at', hint: 'Klinkerwissel: e -> a' },
+        
+        // Gevorderd (4)
+        { level: 'gevorderd', verb: 'vinden', sentence: 'Jij ____ je sleutels in de tas.', answer: 'vond', hint: 'Klinkerwissel: i -> o' },
+        { level: 'gevorderd', verb: 'brengen', sentence: 'Vader ____ de kinderen naar school.', answer: 'bracht', hint: 'Eindigt op -acht' },
+        { level: 'gevorderd', verb: 'denken', sentence: 'Ik ____ dat het zou regenen.', answer: 'dacht', hint: 'Eindigt op -acht' },
+        { level: 'gevorderd', verb: 'vechten', sentence: 'De ridders ____ om de eer.', answer: 'vochten', hint: 'Klinkerwissel: e -> o' },
+
+        // Uitdagend (4)
+        { level: 'uitdagend', verb: 'verdwijnen', sentence: 'De zon ____ achter de wolken.', answer: 'verdween', hint: 'Ver- + klinkerwissel (ij -> ee)' },
+        { level: 'uitdagend', verb: 'ontvangen', sentence: 'Wij ____ een mooi cadeau.', answer: 'ontvingen', hint: 'Ont- + klinkerwissel (a -> i)' },
+        { level: 'uitdagend', verb: 'onderzoeken', sentence: 'De dokter ____ de patiënt.', answer: 'onderzocht', hint: 'Onder- + -ocht' },
+        { level: 'uitdagend', verb: 'vergelijken', sentence: 'De leraar ____ de twee toetsen.', answer: 'vergeleek', hint: 'Ver- + klinkerwissel (ij -> ee)' }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+    let hintUsed = false;
+
+    const gameScreen = document.getElementById('game-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const questionText = document.getElementById('question-text');
+    const answerInput = document.getElementById('answer-input');
+    const feedback = document.getElementById('feedback');
+    const progressBar = document.getElementById('progress-bar');
+    const levelIndicator = document.getElementById('level-indicator');
+    const scoreDisplay = document.getElementById('current-score');
+
+    function loadQuestion() {
+        const q = questions[currentQ];
+        questionText.innerHTML = `Zet het werkwoord tussen haakjes in de verleden tijd:<br><strong>${q.sentence.replace('____', '(' + q.verb + ')')}</strong>`;
+        levelIndicator.innerText = q.level;
+        levelIndicator.className = 'level-badge ' + q.level;
+        answerInput.value = '';
+        feedback.style.display = 'none';
+        hintUsed = false;
+        updateProgress();
+    }
+
+    function updateProgress() {
+        const percent = (currentQ / questions.length) * 100;
+        progressBar.style.width = percent + '%';
+        scoreDisplay.innerText = score;
+    }
+
+    function showHint() {
+        if(!hintUsed) {
+            score--;
+            hintUsed = true;
+            scoreDisplay.innerText = score;
+            feedback.style.display = 'block';
+            feedback.style.background = '#fef9e7';
+            feedback.style.color = '#9a7d0a';
+            feedback.innerText = "Hint: " + questions[currentQ].hint;
+        }
+    }
+
+    function checkAnswer() {
+        const userAnswer = answerInput.value.trim().toLowerCase();
+        const correctAnswer = questions[currentQ].answer.toLowerCase();
+
+        feedback.style.display = 'block';
+
+        if(userAnswer === correctAnswer) {
+            score += 2;
+            feedback.style.background = '#d5f5e3';
+            feedback.style.color = '#1d8348';
+            feedback.innerText = "Goed gedaan!";
+            
+            setTimeout(() => {
+                currentQ++;
+                if(currentQ < questions.length) {
+                    loadQuestion();
+                } else {
+                    showEndScreen();
+                }
+            }, 1000);
+        } else {
+            feedback.style.background = '#fadbd8';
+            feedback.style.color = '#943126';
+            feedback.innerText = "Helaas, probeer het nog eens.";
+        }
+        scoreDisplay.innerText = score;
+    }
+
+    function showEndScreen() {
+        gameScreen.classList.add('hidden');
+        resultScreen.classList.remove('hidden');
+        progressBar.style.width = '100%';
+        document.getElementById('final-points').innerText = score;
+        
+        let rank = "";
+        if(score >= 20) rank = "Meester van de Werkwoorden! 🏆";
+        else if(score >= 12) rank = "Goede beheersing! 👍";
+        else rank = "Blijven oefenen, je komt er wel! 💪";
+        
+        document.getElementById('level-result').innerText = rank;
+    }
+
+    // Luister naar Enter-toets
+    answerInput.addEventListener("keyup", function(event) {
+        if (event.key === "Enter") {
+            checkAnswer();
+        }
+    });
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
